@@ -3,7 +3,7 @@ const SUPABASE_KEY = "sb_publishable_C3sTB7RzE5IBdzuoeoVGTQ_K3wGYKR0";
 
 async function fetchRows(query) {
   const res = await fetch(`${SUPABASE_URL}/rest/v1/${query}`, {
-    headers: { apikey: SUPABASE_KEY }
+    headers: { apikey: SUPABASE_KEY, Authorization: "Bearer " + SUPABASE_KEY }
   });
   if (!res.ok) throw new Error("Database request failed: " + res.status);
   return res.json();
