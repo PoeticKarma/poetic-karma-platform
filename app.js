@@ -19,6 +19,29 @@ function el(tag, className, text) {
   return node;
 }
 
+// Fill an element with text, turning any http(s) URLs into real clickable
+// links (built as DOM nodes, so writer content stays safely un-executable).
+function fillLinkedText(elm, text) {
+  elm.textContent = "";
+  const re = /(https?:\/\/[^\s()]+)/g;
+  let last = 0, m;
+  while ((m = re.exec(text)) !== null) {
+    let url = m[1];
+    let trail = "";
+    while (/[.,;:!?]$/.test(url)) { trail = url.slice(-1) + trail; url = url.slice(0, -1); }
+    if (m.index > last) elm.appendChild(document.createTextNode(text.slice(last, m.index)));
+    const a = document.createElement("a");
+    a.href = url;
+    a.textContent = url;
+    a.target = "_blank";
+    a.rel = url.includes("amazon.") ? "sponsored nofollow noopener" : "noopener";
+    elm.appendChild(a);
+    if (trail) elm.appendChild(document.createTextNode(trail));
+    last = m.index + m[1].length;
+  }
+  if (last < text.length) elm.appendChild(document.createTextNode(text.slice(last)));
+}
+
 function authorName(row) {
   return row && row.profiles && row.profiles.username ? row.profiles.username : null;
 }
@@ -83,7 +106,7 @@ async function loadBlog() {
       dateEl.appendChild(wa);
     }
     if (b.cover_image_url) { const img = document.getElementById("post-cover"); img.src = b.cover_image_url; img.hidden = false; }
-    document.getElementById("post-content").textContent = b.content;
+    fillLinkedText(document.getElementById("post-content"), b.content);
     setupEngagement("blog", b.id);
   } catch (e) { title.textContent = "Could not load this blog"; }
 }
@@ -139,7 +162,7 @@ async function loadChapter() {
     const c = rows[0];
     document.title = c.title + " — Poetic Karma";
     title.textContent = "Chapter " + c.chapter_number + ": " + c.title;
-    document.getElementById("chapter-content").textContent = c.content;
+    fillLinkedText(document.getElementById("chapter-content"), c.content);
     document.getElementById("back-to-story").href = "story.html?slug=";
     const storyRows = await fetchRows("stories?select=slug&status=eq.published&id=eq." + c.story_id);
     if (storyRows.length) document.getElementById("back-to-story").href = "story.html?slug=" + encodeURIComponent(storyRows[0].slug);
