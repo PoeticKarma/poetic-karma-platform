@@ -84,6 +84,7 @@ async function loadBlog() {
     }
     if (b.cover_image_url) { const img = document.getElementById("post-cover"); img.src = b.cover_image_url; img.hidden = false; }
     document.getElementById("post-content").textContent = b.content;
+    setupEngagement("blog", b.id);
   } catch (e) { title.textContent = "Could not load this blog"; }
 }
 
@@ -120,6 +121,7 @@ async function loadStory() {
       li.appendChild(a);
       list.appendChild(li);
     });
+    setupEngagement("story", s.id);
   } catch (e) { title.textContent = "Could not load this story"; }
 }
 
@@ -140,6 +142,7 @@ async function loadChapter() {
     const idx = chapters.findIndex(x => x.id === c.id);
     if (idx > 0) { const p = document.getElementById("prev-chapter"); p.href = "chapter.html?id=" + chapters[idx - 1].id; p.hidden = false; }
     if (idx >= 0 && idx < chapters.length - 1) { const n = document.getElementById("next-chapter"); n.href = "chapter.html?id=" + chapters[idx + 1].id; n.hidden = false; }
+    setupEngagement("chapter", c.id);
   } catch (e) { title.textContent = "Could not load this chapter"; }
 }
 
@@ -212,6 +215,108 @@ async function insertRow(table, row) {
     throw new Error(text.slice(0, 160) || ("Request failed: " + res.status));
   }
   return res.json();
+}
+
+async function deleteRows(query) {
+  const session = getSession();
+  if (!session) throw new Error("not signed in");
+  const res = await fetch(`${SUPABASE_URL}/rest/v1/${query}`, {
+    method: "DELETE",
+    headers: { apikey: SUPABASE_KEY, Authorization: "Bearer " + session.access_token }
+  });
+  if (!res.ok) throw new Error("Delete failed: " + res.status);
+}
+
+async function setupEngagement(type, targetId) {
+  const wrap = document.getElementById("engage");
+  if (!wrap || !targetId) return;
+  wrap.hidden = false;
+  const session = getSession();
+  const myId = session && session.user ? session.user.id : null;
+  const likeBtn = document.getElementById("like-btn");
+  const listBox = document.getElementById("comments-list");
+  const formWrap = document.getElementById("comment-form-wrap");
+
+  async function refreshLikes() {
+    try {
+      const likes = await fetchRows("likes?select=id,user_id&target_type=eq." + type + "&target_id=eq." + targetId + "&limit=1000");
+      const mine = myId && likes.some(l => l.user_id === myId);
+      likeBtn.textContent = (mine ? "♥" : "♡") + " Karma · " + likes.length;
+      likeBtn.classList.toggle("liked", !!mine);
+    } catch (e) { likeBtn.textContent = "♥ Karma"; }
+  }
+
+  likeBtn.addEventListener("click", async () => {
+    if (!myId) { location.href = "account.html"; return; }
+    likeBtn.disabled = true;
+    try {
+      const likes = await fetchRows("likes?select=id&target_type=eq." + type + "&target_id=eq." + targetId + "&user_id=eq." + myId);
+      if (likes.length) {
+        await deleteRows("likes?target_type=eq." + type + "&target_id=eq." + targetId + "&user_id=eq." + myId);
+      } else {
+        await insertRow("likes", { user_id: myId, target_type: type, target_id: targetId });
+      }
+    } catch (e) { /* count refresh below shows the true state */ }
+    likeBtn.disabled = false;
+    refreshLikes();
+  });
+
+  async function refreshComments() {
+    try {
+      const q = "comments?select=id,body,status,created_at,user_id,profiles(username)&target_type=eq." + type + "&target_id=eq." + targetId + "&order=created_at.asc&limit=200";
+      const rows = myId ? await authedFetch(q) : await fetchRows(q);
+      listBox.textContent = "";
+      if (!rows.length) { listBox.appendChild(el("p", "muted", "No comments yet — be the first.")); return; }
+      rows.forEach(c => {
+        const box = el("div", "comment");
+        const head = el("p", "comment-head");
+        const who = el("a", null, "@" + (c.profiles && c.profiles.username ? c.profiles.username : "writer"));
+        who.href = "writer.html?u=" + encodeURIComponent(c.profiles && c.profiles.username ? c.profiles.username : "");
+        head.appendChild(who);
+        head.appendChild(document.createTextNode(" · " + new Date(c.created_at).toLocaleDateString()));
+        if (c.status === "pending") head.appendChild(el("span", "pending-badge", "pending review — only you can see this"));
+        box.appendChild(head);
+        box.appendChild(el("p", "comment-body", c.body));
+        listBox.appendChild(box);
+      });
+    } catch (e) { listBox.textContent = ""; listBox.appendChild(el("p", "muted", "Comments could not be loaded right now.")); }
+  }
+
+  formWrap.textContent = "";
+  if (myId) {
+    const ta = el("textarea");
+    ta.id = "comment-input";
+    ta.maxLength = 2000;
+    ta.placeholder = "Share your thoughts… (comments appear after a quick review)";
+    const btn = el("button", null, "Post comment");
+    btn.type = "button";
+    const note = el("p", "muted", "");
+    btn.addEventListener("click", async () => {
+      const body = ta.value.trim();
+      if (!body) return;
+      btn.disabled = true;
+      try {
+        await insertRow("comments", { user_id: myId, target_type: type, target_id: targetId, body: body, status: "pending" });
+        ta.value = "";
+        note.textContent = "Posted — thanks! It will appear for everyone after review.";
+        refreshComments();
+      } catch (e) { note.textContent = "That didn't post — please try again."; }
+      btn.disabled = false;
+    });
+    formWrap.appendChild(ta);
+    formWrap.appendChild(btn);
+    formWrap.appendChild(note);
+  } else {
+    const p = el("p", "muted", "");
+    const a = el("a", null, "Log in");
+    a.href = "account.html";
+    p.appendChild(a);
+    p.appendChild(document.createTextNode(" to like and join the conversation."));
+    formWrap.appendChild(p);
+  }
+
+  refreshLikes();
+  refreshComments();
 }
 
 function slugify(title) {

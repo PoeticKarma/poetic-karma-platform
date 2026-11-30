@@ -60,3 +60,12 @@ footer { border-top: 1px solid #3a2d1e; padding: 20px 18px; text-align: center; 
 .browse-controls { display: flex; gap: 10px; flex-wrap: wrap; margin: 14px 0 18px; }
 .browse-controls input[type=text] { flex: 2; min-width: 180px; width: auto; }
 .browse-controls select { flex: 1; min-width: 140px; width: auto; }
+.engage { margin-top: 34px; border-top: 1px solid #3a2d1e; padding-top: 18px; }
+.like-btn { background: transparent; border: 1px solid #e8b34b; color: #e8b34b; }
+.like-btn:hover { background: rgba(232, 179, 75, 0.12); }
+.like-btn.liked { background: #e8b34b; color: #171209; }
+.comment { border: 1px solid #3a2d1e; border-radius: 12px; padding: 10px 14px; background: #20180e; margin-bottom: 10px; }
+.comment-head { margin: 0 0 4px; font-size: 0.9rem; color: #c2b28f; }
+.comment-body { margin: 0; white-space: pre-wrap; }
+.pending-badge { margin-left: 8px; font-size: 0.78rem; border: 1px solid #57452c; border-radius: 999px; padding: 2px 8px; color: #e8b34b; }
+#comment-input { margin: 10px 0; min-height: 90px; }
