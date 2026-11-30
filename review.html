@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Review Queue — Poetic Karma</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body data-page="review">
+<header class="site-header">
+  <a class="logo" href="index.html">Poetic Karma</a>
+  <nav>
+    <a href="index.html#blogs">Blogs</a>
+    <a href="index.html#stories">Stories</a>
+    <a href="browse.html">Browse</a>
+    <a href="store.html">Store</a>
+    <a href="write.html">Write</a>
+    <a class="nav-cta" href="account.html">Join free</a>
+  </nav>
+</header>
+
+<main class="reader">
+  <h1>Review Queue</h1>
+  <p class="muted">Private page for the site owner. Everything a writer submits waits here until you approve it. Approving publishes it to the site; rejecting hides it for good.</p>
+
+  <div id="review-login" class="form-card" hidden>
+    <p>You need to log in with the owner account to use this page.</p>
+    <p><a class="btn" href="account.html">Go to log in</a></p>
+  </div>
+
+  <div id="review-main" hidden>
+    <p id="review-who" class="muted"></p>
+    <p id="review-msg" class="muted"></p>
+
+    <h2>Pending Blogs</h2>
+    <div id="rev-blogs" class="cards"></div>
+
+    <h2>Pending Stories</h2>
+    <div id="rev-stories" class="cards"></div>
+
+    <h2>Pending Chapters</h2>
+    <div id="rev-chapters" class="cards"></div>
+
+    <h2>Pending Comments</h2>
+    <div id="rev-comments" class="cards"></div>
+  </div>
+</main>
+
+<footer>
+  <p>© Poetic Karma. All work belongs to its original author. No erotica, no plagiarized or fan fiction, no AI spam — submissions that break the rules are rejected in review.</p>
+</footer>
+
+<script src="app.js"></script>
+</body>
+</html>

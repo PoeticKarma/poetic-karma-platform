@@ -255,6 +255,116 @@ async function deleteRows(query) {
   if (!res.ok) throw new Error("Delete failed: " + res.status);
 }
 
+async function updateRows(query, patch) {
+  const session = getSession();
+  if (!session) throw new Error("not signed in");
+  const res = await fetch(`${SUPABASE_URL}/rest/v1/${query}`, {
+    method: "PATCH",
+    headers: {
+      apikey: SUPABASE_KEY,
+      Authorization: "Bearer " + session.access_token,
+      "Content-Type": "application/json",
+      Prefer: "return=representation"
+    },
+    body: JSON.stringify(patch)
+  });
+  if (!res.ok) {
+    const text = await res.text().catch(() => "");
+    throw new Error(text.slice(0, 160) || ("Update failed: " + res.status));
+  }
+  return res.json();
+}
+
+// ---- Owner review queue (review.html) ----
+function reviewCard(item, table, titleText, metaText, bodyText) {
+  const box = el("div", "card");
+  box.appendChild(el("h3", null, titleText));
+  if (metaText) box.appendChild(el("p", "author-line", metaText));
+  const preview = el("p", "muted", (bodyText || "").slice(0, 300) + ((bodyText || "").length > 300 ? "…" : ""));
+  box.appendChild(preview);
+  if ((bodyText || "").length > 300) {
+    const full = el("div", "body-text", bodyText);
+    full.hidden = true;
+    const toggle = el("button", null, "Read full text");
+    toggle.type = "button";
+    toggle.addEventListener("click", () => {
+      full.hidden = !full.hidden;
+      preview.hidden = !full.hidden;
+      toggle.textContent = full.hidden ? "Read full text" : "Show less";
+    });
+    box.appendChild(toggle);
+    box.appendChild(full);
+  }
+  const row = el("p");
+  const approve = el("button", null, "✓ Approve — publish it");
+  approve.type = "button";
+  const reject = el("button", null, "✗ Reject");
+  reject.type = "button";
+  const msg = document.getElementById("review-msg");
+  approve.addEventListener("click", async () => {
+    approve.disabled = true; reject.disabled = true;
+    try {
+      await updateRows(table + "?id=eq." + item.id, { status: "published" });
+      msg.textContent = "Published: " + titleText;
+      loadReview();
+    } catch (e) { msg.textContent = "Could not publish: " + e.message; approve.disabled = false; reject.disabled = false; }
+  });
+  reject.addEventListener("click", async () => {
+    approve.disabled = true; reject.disabled = true;
+    try {
+      await updateRows(table + "?id=eq." + item.id, { status: "rejected" });
+      msg.textContent = "Rejected: " + titleText;
+      loadReview();
+    } catch (e) { msg.textContent = "Could not reject: " + e.message; approve.disabled = false; reject.disabled = false; }
+  });
+  row.appendChild(approve);
+  row.appendChild(document.createTextNode(" "));
+  row.appendChild(reject);
+  box.appendChild(row);
+  return box;
+}
+
+async function fillReviewSection(boxId, query, table, describe) {
+  const box = document.getElementById(boxId);
+  box.textContent = "";
+  try {
+    const rows = await authedFetch(query);
+    if (!rows.length) { box.appendChild(el("p", "muted", "Nothing waiting.")); return 0; }
+    rows.forEach(r => box.appendChild(reviewCard(r, table, ...describe(r))));
+    return rows.length;
+  } catch (e) {
+    box.appendChild(el("p", "muted", "Could not load this list. If you are not on the owner account, submissions stay hidden."));
+    return 0;
+  }
+}
+
+async function loadReview() {
+  const session = getSession();
+  const loginBox = document.getElementById("review-login");
+  const main = document.getElementById("review-main");
+  if (!session) { loginBox.hidden = false; main.hidden = true; return; }
+  loginBox.hidden = true; main.hidden = false;
+  document.getElementById("review-who").textContent =
+    "Logged in as " + (session.user && session.user.email ? session.user.email : "owner") +
+    ". Only the owner account can see and approve submissions here.";
+  const by = r => (r.profiles && r.profiles.username ? "@" + r.profiles.username : "unknown writer") +
+    " · " + new Date(r.created_at).toLocaleDateString();
+  await fillReviewSection("rev-blogs",
+    "blogs?select=id,title,excerpt,content,created_at,profiles(username)&status=eq.pending&order=created_at.asc",
+    "blogs", r => [r.title, by(r), r.content || r.excerpt || ""]);
+  await fillReviewSection("rev-stories",
+    "stories?select=id,title,synopsis,genre,created_at,profiles(username)&status=eq.pending&order=created_at.asc",
+    "stories", r => [r.title, (r.genre ? r.genre + " · " : "") + by(r), r.synopsis || ""]);
+  await fillReviewSection("rev-chapters",
+    "chapters?select=id,title,chapter_number,content,created_at,stories(title)&status=eq.pending&order=created_at.asc",
+    "chapters", r => ["Chapter " + r.chapter_number + ": " + r.title,
+      (r.stories && r.stories.title ? "Story: " + r.stories.title + " · " : "") + new Date(r.created_at).toLocaleDateString(),
+      r.content || ""]);
+  await fillReviewSection("rev-comments",
+    "comments?select=id,body,target_type,created_at,profiles(username)&status=eq.pending&order=created_at.asc",
+    "comments", r => ["Comment on a " + r.target_type, by(r), r.body || ""]);
+}
+
 async function setupEngagement(type, targetId) {
   const wrap = document.getElementById("engage");
   if (!wrap || !targetId) return;
@@ -589,4 +699,5 @@ if (page === "chapter") loadChapter();
 if (page === "account") loadAccount();
 if (page === "write") loadWrite();
 if (page === "browse") loadBrowse();
+if (page === "review") loadReview();
 if (page === "writer") loadWriter();
