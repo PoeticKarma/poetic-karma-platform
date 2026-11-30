@@ -94,7 +94,12 @@ async function loadStory() {
   const title = document.getElementById("story-title");
   try {
     const rows = await fetchRows("stories?select=*,profiles(username)&status=eq.published&slug=eq." + encodeURIComponent(slug || ""));
-    if (!rows.length) { title.textContent = "Story not found"; return; }
+    if (!rows.length) {
+      title.textContent = "Story not found";
+      const nl = document.getElementById("chapter-list");
+      if (nl) { nl.textContent = ""; nl.appendChild(el("li", "muted", "No chapters to show.")); }
+      return;
+    }
     const s = rows[0];
     currentStory = s;
     document.title = s.title + " — Poetic Karma";
