@@ -1,4 +1,4 @@
-const SUPABASE_URL = "https://glgzkzmkhzlmxritwlp.supabase.co";
+const SUPABASE_URL = "https://glgzgkzmkhzlmxritwlp.supabase.co";
 const SUPABASE_KEY = "sb_publishable_C3sTB7RzE5IBdzuoeoVGTQ_K3wGYKR0";
 
 async function fetchRows(query) {
