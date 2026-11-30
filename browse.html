@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Browse — Poetic Karma</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body data-page="browse">
+<header class="site-header">
+  <a class="logo" href="index.html">Poetic Karma</a>
+  <nav>
+    <a href="index.html#blogs">Blogs</a>
+    <a href="index.html#stories">Stories</a>
+    <a href="browse.html">Browse</a>
+    <a href="store.html">Store</a>
+    <a href="write.html">Write</a>
+    <a class="nav-cta" href="account.html">Join free</a>
+  </nav>
+</header>
+
+<main class="reader">
+  <h1>Browse everything</h1>
+  <p class="muted">Search every published blog and story by title or writer, or narrow stories by genre.</p>
+  <div class="browse-controls">
+    <input type="text" id="browse-search" placeholder="Search titles or writers…" aria-label="Search titles or writers">
+    <select id="browse-genre" aria-label="Filter by genre">
+      <option value="">All genres</option>
+    </select>
+    <select id="browse-type" aria-label="Filter by type">
+      <option value="">Blogs &amp; Stories</option>
+      <option value="blog">Blogs only</option>
+      <option value="story">Stories only</option>
+    </select>
+  </div>
+  <div id="browse-list" class="cards"><p class="muted">Loading…</p></div>
+</main>
+
+<footer>
+  <p>© Poetic Karma. All work belongs to its original author. No erotica, no plagiarized or fan fiction, no AI spam — submissions that break the rules are rejected in review.</p>
+</footer>
+
+<script src="app.js"></script>
+</body>
+</html>

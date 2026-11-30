@@ -19,7 +19,11 @@ function el(tag, className, text) {
   return node;
 }
 
-function card(title, text, href, coverUrl) {
+function authorName(row) {
+  return row && row.profiles && row.profiles.username ? row.profiles.username : null;
+}
+
+function card(title, text, href, coverUrl, author) {
   const box = el("div", "card");
   if (coverUrl) {
     const img = el("img");
@@ -32,6 +36,13 @@ function card(title, text, href, coverUrl) {
   a.href = href;
   h.appendChild(a);
   box.appendChild(h);
+  if (author) {
+    const by = el("p", "author-line", "by ");
+    const wa = el("a", null, author);
+    wa.href = "writer.html?u=" + encodeURIComponent(author);
+    by.appendChild(wa);
+    box.appendChild(by);
+  }
   if (text) box.appendChild(el("p", "muted", text));
   return box;
 }
@@ -40,16 +51,16 @@ async function loadHome() {
   const blogsBox = document.getElementById("blogs-list");
   const storiesBox = document.getElementById("stories-list");
   try {
-    const blogs = await fetchRows("blogs?select=title,slug,excerpt,cover_image_url,created_at&status=eq.published&order=created_at.desc&limit=10");
+    const blogs = await fetchRows("blogs?select=title,slug,excerpt,cover_image_url,created_at,profiles(username)&status=eq.published&order=created_at.desc&limit=10");
     blogsBox.textContent = "";
     if (!blogs.length) blogsBox.appendChild(el("p", "muted", "No published blogs yet. The first reviewed blog will appear here."));
-    blogs.forEach(b => blogsBox.appendChild(card(b.title, b.excerpt || "", "read.html?slug=" + encodeURIComponent(b.slug), b.cover_image_url)));
+    blogs.forEach(b => blogsBox.appendChild(card(b.title, b.excerpt || "", "read.html?slug=" + encodeURIComponent(b.slug), b.cover_image_url, authorName(b))));
   } catch (e) { blogsBox.textContent = ""; blogsBox.appendChild(el("p", "muted", "Blogs could not be loaded right now.")); }
   try {
-    const stories = await fetchRows("stories?select=title,slug,synopsis,genre,cover_image_url,created_at&status=eq.published&order=created_at.desc&limit=10");
+    const stories = await fetchRows("stories?select=title,slug,synopsis,genre,cover_image_url,created_at,profiles(username)&status=eq.published&order=created_at.desc&limit=10");
     storiesBox.textContent = "";
     if (!stories.length) storiesBox.appendChild(el("p", "muted", "No published stories yet. The first reviewed story will appear here."));
-    stories.forEach(s => storiesBox.appendChild(card(s.title, s.genre ? s.genre + " — " + (s.synopsis || "") : (s.synopsis || ""), "story.html?slug=" + encodeURIComponent(s.slug), s.cover_image_url)));
+    stories.forEach(s => storiesBox.appendChild(card(s.title, s.genre ? s.genre + " — " + (s.synopsis || "") : (s.synopsis || ""), "story.html?slug=" + encodeURIComponent(s.slug), s.cover_image_url, authorName(s))));
   } catch (e) { storiesBox.textContent = ""; storiesBox.appendChild(el("p", "muted", "Stories could not be loaded right now.")); }
 }
 
@@ -57,12 +68,20 @@ async function loadBlog() {
   const slug = new URLSearchParams(location.search).get("slug");
   const title = document.getElementById("post-title");
   try {
-    const rows = await fetchRows("blogs?select=*&status=eq.published&slug=eq." + encodeURIComponent(slug || ""));
+    const rows = await fetchRows("blogs?select=*,profiles(username)&status=eq.published&slug=eq." + encodeURIComponent(slug || ""));
     if (!rows.length) { title.textContent = "Blog not found"; return; }
     const b = rows[0];
     document.title = b.title + " — Poetic Karma";
     title.textContent = b.title;
-    document.getElementById("post-date").textContent = new Date(b.created_at).toLocaleDateString();
+    const dateEl = document.getElementById("post-date");
+    dateEl.textContent = new Date(b.created_at).toLocaleDateString();
+    const bAuthor = authorName(b);
+    if (bAuthor) {
+      dateEl.appendChild(document.createTextNode(" · by "));
+      const wa = el("a", null, bAuthor);
+      wa.href = "writer.html?u=" + encodeURIComponent(bAuthor);
+      dateEl.appendChild(wa);
+    }
     if (b.cover_image_url) { const img = document.getElementById("post-cover"); img.src = b.cover_image_url; img.hidden = false; }
     document.getElementById("post-content").textContent = b.content;
   } catch (e) { title.textContent = "Could not load this blog"; }
@@ -73,13 +92,21 @@ async function loadStory() {
   const slug = new URLSearchParams(location.search).get("slug");
   const title = document.getElementById("story-title");
   try {
-    const rows = await fetchRows("stories?select=*&status=eq.published&slug=eq." + encodeURIComponent(slug || ""));
+    const rows = await fetchRows("stories?select=*,profiles(username)&status=eq.published&slug=eq." + encodeURIComponent(slug || ""));
     if (!rows.length) { title.textContent = "Story not found"; return; }
     const s = rows[0];
     currentStory = s;
     document.title = s.title + " — Poetic Karma";
     title.textContent = s.title;
-    document.getElementById("story-genre").textContent = s.genre || "";
+    const genreEl = document.getElementById("story-genre");
+    genreEl.textContent = s.genre || "";
+    const sAuthor = authorName(s);
+    if (sAuthor) {
+      genreEl.appendChild(document.createTextNode((s.genre ? " · " : "") + "by "));
+      const wa = el("a", null, sAuthor);
+      wa.href = "writer.html?u=" + encodeURIComponent(sAuthor);
+      genreEl.appendChild(wa);
+    }
     if (s.cover_image_url) { const img = document.getElementById("story-cover"); img.src = s.cover_image_url; img.hidden = false; }
     document.getElementById("story-synopsis").textContent = s.synopsis || "";
     const chapters = await fetchRows("chapters?select=id,chapter_number,title&status=eq.published&story_id=eq." + s.id + "&order=chapter_number.asc");
@@ -359,6 +386,68 @@ async function loadWrite() {
   });
 }
 
+let browseItems = [];
+function renderBrowse() {
+  const list = document.getElementById("browse-list");
+  const q = (document.getElementById("browse-search").value || "").toLowerCase();
+  const genre = document.getElementById("browse-genre").value;
+  const type = document.getElementById("browse-type").value;
+  const hits = browseItems.filter(it =>
+    (!q || it.title.toLowerCase().includes(q) || (it.author || "").toLowerCase().includes(q)) &&
+    (!genre || it.genre === genre) &&
+    (!type || it.type === type)
+  );
+  list.textContent = "";
+  if (!hits.length) { list.appendChild(el("p", "muted", "Nothing matches that search yet.")); return; }
+  hits.forEach(it => list.appendChild(card(it.title, (it.type === "story" ? "Story" : "Blog") + (it.genre ? " · " + it.genre : "") + (it.text ? " — " + it.text : ""), it.href, it.cover, it.author)));
+}
+
+async function loadBrowse() {
+  const list = document.getElementById("browse-list");
+  try {
+    const blogs = await fetchRows("blogs?select=title,slug,excerpt,cover_image_url,created_at,profiles(username)&status=eq.published&order=created_at.desc&limit=100");
+    const stories = await fetchRows("stories?select=title,slug,synopsis,genre,cover_image_url,created_at,profiles(username)&status=eq.published&order=created_at.desc&limit=100");
+    browseItems = [];
+    blogs.forEach(b => browseItems.push({ type: "blog", title: b.title, text: b.excerpt || "", genre: "", author: authorName(b), href: "read.html?slug=" + encodeURIComponent(b.slug), cover: b.cover_image_url, created: b.created_at }));
+    stories.forEach(s => browseItems.push({ type: "story", title: s.title, text: s.synopsis || "", genre: s.genre || "", author: authorName(s), href: "story.html?slug=" + encodeURIComponent(s.slug), cover: s.cover_image_url, created: s.created_at }));
+    browseItems.sort((a, b) => new Date(b.created) - new Date(a.created));
+    const genreSel = document.getElementById("browse-genre");
+    [...new Set(stories.map(s => s.genre).filter(Boolean))].sort().forEach(g => {
+      const opt = el("option", null, g);
+      opt.value = g;
+      genreSel.appendChild(opt);
+    });
+    ["browse-search", "browse-genre", "browse-type"].forEach(id => {
+      document.getElementById(id).addEventListener("input", renderBrowse);
+      document.getElementById(id).addEventListener("change", renderBrowse);
+    });
+    if (!browseItems.length) { list.textContent = ""; list.appendChild(el("p", "muted", "Nothing published yet — the first reviewed pieces will appear here.")); return; }
+    renderBrowse();
+  } catch (e) { list.textContent = ""; list.appendChild(el("p", "muted", "Browse could not be loaded right now.")); }
+}
+
+async function loadWriter() {
+  const u = new URLSearchParams(location.search).get("u") || "";
+  const nameEl = document.getElementById("writer-name");
+  const blogsBox = document.getElementById("writer-blogs");
+  const storiesBox = document.getElementById("writer-stories");
+  nameEl.textContent = u ? "@" + u : "Writer";
+  document.title = (u ? "@" + u : "Writer") + " — Poetic Karma";
+  const enc = encodeURIComponent(u);
+  try {
+    const blogs = await fetchRows("blogs?select=title,slug,excerpt,cover_image_url,created_at,profiles!inner(username)&profiles.username=eq." + enc + "&status=eq.published&order=created_at.desc&limit=100");
+    blogsBox.textContent = "";
+    if (!blogs.length) blogsBox.appendChild(el("p", "muted", "No published blogs yet."));
+    blogs.forEach(b => blogsBox.appendChild(card(b.title, b.excerpt || "", "read.html?slug=" + encodeURIComponent(b.slug), b.cover_image_url, u)));
+  } catch (e) { blogsBox.textContent = ""; blogsBox.appendChild(el("p", "muted", "Blogs could not be loaded right now.")); }
+  try {
+    const stories = await fetchRows("stories?select=title,slug,synopsis,genre,cover_image_url,created_at,profiles!inner(username)&profiles.username=eq." + enc + "&status=eq.published&order=created_at.desc&limit=100");
+    storiesBox.textContent = "";
+    if (!stories.length) storiesBox.appendChild(el("p", "muted", "No published stories yet."));
+    stories.forEach(s => storiesBox.appendChild(card(s.title, s.genre ? s.genre + " — " + (s.synopsis || "") : (s.synopsis || ""), "story.html?slug=" + encodeURIComponent(s.slug), s.cover_image_url, u)));
+  } catch (e) { storiesBox.textContent = ""; storiesBox.appendChild(el("p", "muted", "Stories could not be loaded right now.")); }
+}
+
 const page = document.body.dataset.page;
 if (page === "home") loadHome();
 if (page === "blog") loadBlog();
@@ -366,3 +455,5 @@ if (page === "story") loadStory();
 if (page === "chapter") loadChapter();
 if (page === "account") loadAccount();
 if (page === "write") loadWrite();
+if (page === "browse") loadBrowse();
+if (page === "writer") loadWriter();
