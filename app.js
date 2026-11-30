@@ -5,7 +5,10 @@ async function fetchRows(query) {
   const res = await fetch(`${SUPABASE_URL}/rest/v1/${query}`, {
     headers: { apikey: SUPABASE_KEY, Authorization: "Bearer " + SUPABASE_KEY }
   });
-  if (!res.ok) throw new Error("Database request failed: " + res.status);
+  if (!res.ok) {
+    const body = await res.text().catch(() => "");
+    throw new Error("code " + res.status + " " + body.slice(0, 120));
+  }
   return res.json();
 }
 
@@ -41,13 +44,13 @@ async function loadHome() {
     blogsBox.textContent = "";
     if (!blogs.length) blogsBox.appendChild(el("p", "muted", "No published blogs yet. The first reviewed blog will appear here."));
     blogs.forEach(b => blogsBox.appendChild(card(b.title, b.excerpt || "", "read.html?slug=" + encodeURIComponent(b.slug), b.cover_image_url)));
-  } catch (e) { blogsBox.textContent = ""; blogsBox.appendChild(el("p", "muted", "Blogs could not be loaded right now.")); }
+  } catch (e) { blogsBox.textContent = ""; blogsBox.appendChild(el("p", "muted", "Blogs could not be loaded right now. [" + e.message + "]")); }
   try {
     const stories = await fetchRows("stories?select=title,slug,synopsis,genre,cover_image_url,created_at&status=eq.published&order=created_at.desc&limit=10");
     storiesBox.textContent = "";
     if (!stories.length) storiesBox.appendChild(el("p", "muted", "No published stories yet. The first reviewed story will appear here."));
     stories.forEach(s => storiesBox.appendChild(card(s.title, s.genre ? s.genre + " — " + (s.synopsis || "") : (s.synopsis || ""), "story.html?slug=" + encodeURIComponent(s.slug), s.cover_image_url)));
-  } catch (e) { storiesBox.textContent = ""; storiesBox.appendChild(el("p", "muted", "Stories could not be loaded right now.")); }
+  } catch (e) { storiesBox.textContent = ""; storiesBox.appendChild(el("p", "muted", "Stories could not be loaded right now. [" + e.message + "]")); }
 }
 
 async function loadBlog() {
