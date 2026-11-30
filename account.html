@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Your Account — Poetic Karma</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body data-page="account">
+<header class="site-header">
+  <a class="logo" href="index.html">Poetic Karma</a>
+  <nav><a href="index.html#blogs">Blogs</a><a href="index.html#stories">Stories</a><a href="write.html">Write</a><a href="account.html">Account</a></nav>
+</header>
+
+<main class="reader">
+  <h1>Your Account</h1>
+  <p class="muted">Writers need an account before they can submit anything. Every submission still goes to Pending Review — nothing goes live until Poetic Karma approves it.</p>
+
+  <div id="signed-in-box" class="form-card" hidden>
+    <p id="account-status">You are signed in.</p>
+    <p><a class="btn" href="write.html">Go to the Write page</a></p>
+    <p><button id="signout-btn" type="button">Sign out</button></p>
+  </div>
+
+  <div id="guest-box">
+    <section class="form-card">
+      <h2>Join — create a writer account</h2>
+      <form id="signup-form">
+        <label for="signup-email">Email</label>
+        <input id="signup-email" type="email" required autocomplete="email">
+        <label for="signup-password">Password (at least 6 characters)</label>
+        <input id="signup-password" type="password" required minlength="6" autocomplete="new-password">
+        <p><button type="submit">Create my account</button></p>
+        <p id="signup-msg" class="muted"></p>
+      </form>
+    </section>
+
+    <section class="form-card">
+      <h2>Log in</h2>
+      <form id="login-form">
+        <label for="login-email">Email</label>
+        <input id="login-email" type="email" required autocomplete="email">
+        <label for="login-password">Password</label>
+        <input id="login-password" type="password" required autocomplete="current-password">
+        <p><button type="submit">Log in</button></p>
+        <p id="login-msg" class="muted"></p>
+      </form>
+    </section>
+  </div>
+</main>
+
+<footer>
+  <p>© Poetic Karma. All work belongs to its original author. No erotica, no plagiarized or fan fiction, no AI spam — submissions that break the rules are rejected in review.</p>
+</footer>
+
+<script src="app.js"></script>
+</body>
+</html>

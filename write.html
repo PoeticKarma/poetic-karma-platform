@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Write — Poetic Karma</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body data-page="write">
+<header class="site-header">
+  <a class="logo" href="index.html">Poetic Karma</a>
+  <nav><a href="index.html#blogs">Blogs</a><a href="index.html#stories">Stories</a><a href="write.html">Write</a><a href="account.html">Account</a></nav>
+</header>
+
+<main class="reader">
+  <h1>Write</h1>
+
+  <div id="write-guest" class="form-card" hidden>
+    <p>You need a writer account before you can submit anything.</p>
+    <p><a class="btn" href="account.html">Go to your account page</a></p>
+  </div>
+
+  <div id="write-forms" hidden>
+    <p class="muted">Signed in as <span id="write-email"></span>. Everything you submit goes to <strong>Pending Review</strong> — it will not appear on the site until Poetic Karma approves it.</p>
+
+    <section class="form-card">
+      <h2>Submit a blog</h2>
+      <form id="blog-form">
+        <label for="blog-title">Title</label>
+        <input id="blog-title" type="text" required maxlength="200">
+        <label for="blog-excerpt">Short summary (shown on the home page)</label>
+        <input id="blog-excerpt" type="text" maxlength="300">
+        <label for="blog-content">Your blog</label>
+        <textarea id="blog-content" required></textarea>
+        <label for="blog-cover">Cover image link (optional)</label>
+        <input id="blog-cover" type="url" placeholder="https://…">
+        <label class="checkbox-row"><input id="blog-copyright" type="checkbox" required> <span>This is my own original work, or I have the right to publish it here. I understand plagiarized work, fan fiction, erotica, and AI spam are rejected.</span></label>
+        <p><button type="submit">Send blog for review</button></p>
+        <p id="blog-msg" class="muted"></p>
+      </form>
+    </section>
+
+    <section class="form-card">
+      <h2>Start a story</h2>
+      <form id="story-form">
+        <label for="story-title">Title</label>
+        <input id="story-title" type="text" required maxlength="200">
+        <label for="story-genre">Genre</label>
+        <input id="story-genre" type="text" maxlength="80" placeholder="e.g. Horror, Fantasy">
+        <label for="story-synopsis">Short summary (shown on the home page)</label>
+        <input id="story-synopsis" type="text" maxlength="300">
+        <label for="story-cover">Cover image link (optional)</label>
+        <input id="story-cover" type="url" placeholder="https://…">
+        <label class="checkbox-row"><input id="story-copyright" type="checkbox" required> <span>This is my own original work, or I have the right to publish it here. I understand plagiarized work, fan fiction, erotica, and AI spam are rejected.</span></label>
+        <p><button type="submit">Send story for review</button></p>
+        <p id="story-msg" class="muted"></p>
+      </form>
+    </section>
+
+    <section class="form-card">
+      <h2>Add a chapter to one of your stories</h2>
+      <form id="chapter-form">
+        <label for="chapter-story">Your story</label>
+        <select id="chapter-story" required></select>
+        <label for="chapter-number">Chapter number</label>
+        <input id="chapter-number" type="number" min="1" required>
+        <label for="chapter-title">Chapter title</label>
+        <input id="chapter-title" type="text" required maxlength="200">
+        <label for="chapter-content">Chapter text</label>
+        <textarea id="chapter-content" required></textarea>
+        <p><button type="submit">Send chapter for review</button></p>
+        <p id="chapter-msg" class="muted"></p>
+      </form>
+    </section>
+
+    <section class="form-card">
+      <h2>Your submissions</h2>
+      <div id="my-subs"><p class="muted">Loading…</p></div>
+    </section>
+  </div>
+</main>
+
+<footer>
+  <p>© Poetic Karma. All work belongs to its original author. No erotica, no plagiarized or fan fiction, no AI spam — submissions that break the rules are rejected in review.</p>
+</footer>
+
+<script src="app.js"></script>
+</body>
+</html>
