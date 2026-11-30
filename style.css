@@ -56,6 +56,7 @@ footer { border-top: 1px solid #3a2d1e; padding: 20px 18px; text-align: center; 
 .product-card h3 { margin: 0 0 6px; font-size: 1.05rem; }
 .product-card p { flex: 1; }
 .product-btn { display: inline-block; text-align: center; margin-top: 10px; padding: 10px 16px; font-size: 0.95rem; }
+.product-img { width: 100%; height: 170px; object-fit: cover; border-radius: 10px; margin-bottom: 10px; background: #171208; }
 .disclosure { border: 1px solid #57452c; border-radius: 10px; padding: 12px 14px; background: rgba(232, 179, 75, 0.07); font-size: 0.92rem; color: #d9cbae; }
 .browse-controls { display: flex; gap: 10px; flex-wrap: wrap; margin: 14px 0 18px; }
 .browse-controls input[type=text] { flex: 2; min-width: 180px; width: auto; }
