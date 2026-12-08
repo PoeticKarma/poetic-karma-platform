@@ -23,6 +23,16 @@
   <h1>Your Account</h1>
   <p class="muted">Writers need an account before they can submit anything. Every submission still goes to Pending Review — nothing goes live until Poetic Karma approves it.</p>
 
+  <section id="recovery-box" class="form-card" hidden>
+    <h2>Set a new password</h2>
+    <form id="recovery-form">
+      <label for="recovery-password">New password (at least 6 characters)</label>
+      <input id="recovery-password" type="password" required minlength="6" autocomplete="new-password">
+      <p><button type="submit">Save new password</button></p>
+      <p id="recovery-msg" class="muted"></p>
+    </form>
+  </section>
+
   <div id="signed-in-box" class="form-card" hidden>
     <p id="account-status">You are signed in.</p>
     <p><a class="btn" href="write.html">Go to the Write page</a></p>
@@ -51,6 +61,13 @@
         <input id="login-password" type="password" required autocomplete="current-password">
         <p><button type="submit">Log in</button></p>
         <p id="login-msg" class="muted"></p>
+      </form>
+      <p><button id="forgot-btn" type="button">Forgot password?</button></p>
+      <form id="forgot-form" hidden>
+        <label for="forgot-email">Email for the reset link</label>
+        <input id="forgot-email" type="email" required autocomplete="email">
+        <p><button type="submit">Email me a reset link</button></p>
+        <p id="forgot-msg" class="muted"></p>
       </form>
     </section>
   </div>

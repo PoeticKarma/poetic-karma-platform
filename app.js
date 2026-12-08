@@ -478,7 +478,35 @@ function showAccountState() {
   }
 }
 
+let recoveryToken = null;
+
+async function handleRecoveryLink() {
+  const box = document.getElementById("recovery-box");
+  if (!box) return;
+  const hash = new URLSearchParams(location.hash.replace(/^#/, ""));
+  const query = new URLSearchParams(location.search);
+  if (hash.get("type") === "recovery" && hash.get("access_token")) {
+    recoveryToken = hash.get("access_token");
+    box.hidden = false;
+    document.getElementById("guest-box").hidden = true;
+    history.replaceState(null, "", location.pathname);
+    return;
+  }
+  if (query.get("type") === "recovery" && query.get("token_hash")) {
+    try {
+      const data = await authRequest("verify", { token_hash: query.get("token_hash"), type: "recovery" });
+      if (data.access_token) {
+        recoveryToken = data.access_token;
+        box.hidden = false;
+        document.getElementById("guest-box").hidden = true;
+        history.replaceState(null, "", location.pathname);
+      }
+    } catch (e) { /* link invalid or expired — normal login still works */ }
+  }
+}
+
 function loadAccount() {
+  handleRecoveryLink();
   showAccountState();
   document.getElementById("signup-form").addEventListener("submit", async (ev) => {
     ev.preventDefault();
@@ -511,6 +539,48 @@ function loadAccount() {
   document.getElementById("signout-btn").addEventListener("click", () => {
     clearSession();
     showAccountState();
+  });
+  const forgotBtn = document.getElementById("forgot-btn");
+  if (forgotBtn) forgotBtn.addEventListener("click", () => {
+    document.getElementById("forgot-form").hidden = false;
+    forgotBtn.hidden = true;
+  });
+  const forgotForm = document.getElementById("forgot-form");
+  if (forgotForm) forgotForm.addEventListener("submit", async (ev) => {
+    ev.preventDefault();
+    const msg = document.getElementById("forgot-msg");
+    msg.textContent = "Sending…";
+    try {
+      const email = document.getElementById("forgot-email").value.trim();
+      const redirect = location.origin + location.pathname;
+      const res = await fetch(`${SUPABASE_URL}/auth/v1/recover?redirect_to=${encodeURIComponent(redirect)}`, {
+        method: "POST",
+        headers: { apikey: SUPABASE_KEY, "Content-Type": "application/json" },
+        body: JSON.stringify({ email })
+      });
+      if (!res.ok) { const d = await res.json().catch(() => ({})); throw new Error(authErrorText(d, "Request failed: " + res.status)); }
+      msg.textContent = "Reset link sent — check your email, then tap the link in it to set a new password.";
+    } catch (e) { msg.textContent = "Could not send the reset link: " + e.message; }
+  });
+  const recoveryForm = document.getElementById("recovery-form");
+  if (recoveryForm) recoveryForm.addEventListener("submit", async (ev) => {
+    ev.preventDefault();
+    const msg = document.getElementById("recovery-msg");
+    msg.textContent = "Saving…";
+    try {
+      const password = document.getElementById("recovery-password").value;
+      const res = await fetch(`${SUPABASE_URL}/auth/v1/user`, {
+        method: "PUT",
+        headers: { apikey: SUPABASE_KEY, Authorization: "Bearer " + recoveryToken, "Content-Type": "application/json" },
+        body: JSON.stringify({ password })
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(authErrorText(data, "Request failed: " + res.status));
+      saveSession({ access_token: recoveryToken, user: { email: data.email, id: data.id } });
+      msg.textContent = "Password changed — you are signed in.";
+      document.getElementById("recovery-box").hidden = true;
+      showAccountState();
+    } catch (e) { msg.textContent = "Could not set the password: " + e.message; }
   });
 }
 
